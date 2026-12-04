@@ -1,0 +1,15 @@
+fastapi>=0.115.0
+uvicorn>=0.34.0
+pydantic>=2.10.0
+python-dotenv>=1.0.1
+httpx>=0.28.0
+openai>=1.60.0
+scikit-learn>=1.6.0
+pandas>=2.2.0
+numpy>=2.0.0
+joblib>=1.4.0
+pytest>=8.0.0
+
+# Optional: Uncomment to run ProtectAI DeBERTa-v3 in Layer 1 (requires ~1.5 GB model download)
+# torch>=2.4.0
+# transformers>=4.46.0

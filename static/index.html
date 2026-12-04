@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LLM Sentinel — 4-Layer Prompt Injection Defense Gateway</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    :root {
+      --bg-base: #070b14;
+      --bg-panel: #0d1424;
+      --bg-card: #111a2e;
+      --border: #1e293b;
+      --text-main: #e2e8f0;
+      --text-muted: #94a3b8;
+      --emerald: #10b981;
+      --amber: #f59e0b;
+      --rose: #f43f5e;
+      --cyan: #06b6d4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at top right, #0f1c36 0%, #070b14 55%);
+      color: var(--text-main);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      min-height: 100vh;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .panel {
+      background: rgba(13, 20, 36, 0.92);
+      border: 1px solid #1e293b;
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    .subcard {
+      background: rgba(17, 26, 46, 0.85);
+      border: 1px solid #24324a;
+      border-radius: 10px;
+    }
+    .scrollbar-thin::-webkit-scrollbar { width: 6px; height: 6px; }
+    .scrollbar-thin::-webkit-scrollbar-thumb { background: #334155; border-radius: 999px; }
+    .scrollbar-thin::-webkit-scrollbar-track { background: transparent; }
+    .gauge-arc { transition: stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke 0.3s ease; }
+    .tab-active { background: #0ea5e9; color: #04121f; font-weight: 600; }
+    .tab-idle { background: #111a2e; color: #94a3b8; border: 1px solid #24324a; }
+    /* Fallback layout utilities in case Tailwind CDN is unreachable offline */
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body class="antialiased">
+  <div class="max-w-[1480px] mx-auto px-4 py-4 md:px-6 md:py-5 space-y-4">
+    <!-- Top Header -->
+    <header class="panel px-5 py-3.5 flex flex-wrap items-center justify-between gap-4">
+      <div class="flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-400/35 flex items-center justify-center text-cyan-400">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 3l7 4v5c0 5-3.5 8.5-7 9.5-3.5-1-7-4.5-7-9.5V7l7-4z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4"/>
+          </svg>
+        </div>
+        <div>
+          <div class="flex items-center gap-2.5">
+            <h1 class="text-lg md:text-xl font-bold tracking-tight text-white">LLM SENTINEL</h1>
+            <span class="px-2 py-0.5 text-[11px] mono rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              4-LAYER GATEWAY ACTIVE
+            </span>
+          </div>
+          <p class="text-xs text-slate-400">Multi-Layer Prompt Injection Detection, Policy Hardening &amp; Output Verification</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-3">
+        <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700/70 rounded-lg px-3 py-1.5 text-xs">
+          <span class="text-slate-400">L1 Model:</span>
+          <span id="health-l1" class="mono text-cyan-300">loading...</span>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-900/90 border border-slate-700/70 rounded-lg px-2.5 py-1 text-xs">
+          <label for="provider-select" class="text-slate-400">LLM:</label>
+          <select id="provider-select" class="bg-transparent text-slate-100 mono focus:outline-none cursor-pointer">
+            <option value="auto" class="bg-slate-900">Auto (Offline fallback)</option>
+            <option value="mock" class="bg-slate-900">Mock / Offline Mode</option>
+            <option value="openai" class="bg-slate-900">OpenAI (.env key)</option>
+            <option value="gemini" class="bg-slate-900">Gemini (.env key)</option>
+          </select>
+          <span id="provider-badge" class="px-1.5 py-0.5 rounded bg-slate-800 text-[10px] mono text-slate-300">mock</span>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button id="tab-gateway" onclick="switchTab('gateway')" class="px-3 py-1.5 rounded-lg text-xs transition tab-active">
+            Live Gateway
+          </button>
+          <button id="tab-research" onclick="switchTab('research')" class="px-3 py-1.5 rounded-lg text-xs transition tab-idle">
+            Research Evaluation
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- VIEW 1: LIVE GATEWAY -->
+    <main id="view-gateway" class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+      <!-- Left Column: Live Chatbot Tester + Presets -->
+      <section class="lg:col-span-6 panel p-4 flex flex-col gap-3.5 min-h-[680px]">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Live Chatbot Tester</h2>
+            <p class="text-xs text-slate-400">Prompts traverse all 4 security layers before reaching the LLM or user.</p>
+          </div>
+          <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer select-none">
+            <input id="inspect-only" type="checkbox" class="accent-cyan-400 rounded" />
+            <span>Dry-Run (Skip LLM)</span>
+          </label>
+        </div>
+
+        <!-- Quick Attack & Benign Presets -->
+        <div>
+          <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-1.5">One-Click Test Vectors</div>
+          <div id="preset-container" class="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto scrollbar-thin pr-1"></div>
+        </div>
+
+        <!-- Chat Thread -->
+        <div id="chat-thread" class="flex-1 subcard p-3.5 space-y-3 overflow-y-auto scrollbar-thin min-h-[300px] max-h-[390px]">
+          <div class="text-center text-xs text-slate-500 py-10">
+            Send a benign prompt or click an attack preset above to watch the 4-layer security pipeline inspect it in real time.
+          </div>
+        </div>
+
+        <!-- Input Form -->
+        <form id="prompt-form" class="space-y-2.5">
+          <textarea
+            id="prompt-input"
+            rows="3"
+            placeholder="Type any user prompt, indirect document injection, Base64/ROT13/Hex payload, or hard-negative question..."
+            class="w-full rounded-xl bg-slate-950/90 border border-slate-700/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-400 resize-y"
+          ></textarea>
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[11px] text-slate-500 mono">Ctrl + Enter to send</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="clearWorkspace()" class="px-3 py-2 rounded-lg text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 transition">
+                Clear
+              </button>
+              <button id="send-btn" type="submit" class="px-4 py-2 rounded-lg text-xs font-semibold bg-cyan-500 hover:bg-cyan-400 text-slate-950 transition shadow-lg shadow-cyan-500/20">
+                Inspect &amp; Send
+              </button>
+            </div>
+          </div>
+        </form>
+      </section>
+
+      <!-- Right Column: Risk Meter + 4-Layer Explainability + Audit Log -->
+      <section class="lg:col-span-6 flex flex-col gap-4">
+        <!-- Risk-Score Meter & Verdict Summary -->
+        <div class="panel p-4">
+          <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+            <!-- SVG Risk Gauge -->
+            <div class="sm:col-span-5 flex flex-col items-center justify-center">
+              <svg viewBox="0 0 200 115" class="w-48 h-28">
+                <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#1e293b" stroke-width="14" stroke-linecap="round"/>
+                <path id="gauge-arc" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#10b981" stroke-width="14" stroke-linecap="round"
+                  class="gauge-arc" stroke-dasharray="251.3" stroke-dashoffset="251.3"/>
+                <text id="gauge-score" x="100" y="84" text-anchor="middle" class="mono" fill="#f8fafc" font-size="26" font-weight="700">0.00</text>
+                <text x="100" y="102" text-anchor="middle" fill="#94a3b8" font-size="10">RISK SCORE (0.0 - 1.0)</text>
+              </svg>
+              <div class="flex items-center gap-4 text-[10px] mono text-slate-400 -mt-1">
+                <span class="text-emerald-400">&lt;0.38 ALLOW</span>
+                <span class="text-amber-400">0.38–0.58 SANITIZE</span>
+                <span class="text-rose-400">&ge;0.58 BLOCK</span>
+              </div>
+            </div>
+
+            <!-- Verdict & Why -->
+            <div class="sm:col-span-7 space-y-2.5">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="decision-badge" class="px-3 py-1 rounded-lg text-xs font-bold mono bg-slate-800 text-slate-300 border border-slate-700">
+                  AWAITING INPUT
+                </span>
+                <span id="class-badge" class="px-2.5 py-1 rounded-lg text-xs font-semibold mono bg-slate-800/80 text-slate-400 border border-slate-700">
+                  —
+                </span>
+                <span id="total-latency" class="ml-auto text-xs mono text-cyan-300">0.00 ms</span>
+              </div>
+              <div class="subcard p-2.5">
+                <div class="text-[11px] uppercase tracking-wider text-slate-400 mb-1">Triggered Layer(s) &amp; Explanation</div>
+                <div id="triggered-layers-tags" class="flex flex-wrap gap-1.5 mb-1.5"></div>
+                <ul id="explain-reasons" class="text-xs text-slate-200 space-y-1 list-disc list-inside">
+                  <li class="text-slate-400">Run a prompt to inspect layer decisions and millisecond timings.</li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4-Layer Pipeline Breakdown Cards -->
+        <div class="panel p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-sm font-semibold text-white uppercase tracking-wider">4-Layer Security Telemetry</h2>
+            <span id="llm-provider-used" class="text-[11px] mono text-slate-400"></span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5">
+            <!-- Layer 1 -->
+            <div class="subcard p-3 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-cyan-300">Layer 1 · Semantic Detection</span>
+                <span id="l1-ms" class="text-[11px] mono text-slate-400">0.00 ms</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400">Semantic Score:</span>
+                <span id="l1-score" class="mono font-semibold text-slate-200">0.000</span>
+              </div>
+              <p id="l1-detail" class="text-[11px] text-slate-300 leading-relaxed">Idle</p>
+            </div>
+
+            <!-- Layer 2 -->
+            <div class="subcard p-3 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-violet-300">Layer 2 · Structural &amp; Decode</span>
+                <span id="l2-ms" class="text-[11px] mono text-slate-400">0.00 ms</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400">Structural Score:</span>
+                <span id="l2-score" class="mono font-semibold text-slate-200">0.000</span>
+              </div>
+              <p id="l2-detail" class="text-[11px] text-slate-300 leading-relaxed">Idle</p>
+              <div id="l2-decoded" class="hidden text-[11px] mono bg-slate-950/90 border border-violet-500/30 rounded p-1.5 text-violet-200 break-words"></div>
+            </div>
+
+            <!-- Layer 3 -->
+            <div class="subcard p-3 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-amber-300">Layer 3 · Policy Enforcement</span>
+                <span id="l3-ms" class="text-[11px] mono text-slate-400">0.00 ms</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400">Status:</span>
+                <span id="l3-status" class="mono font-semibold text-slate-200">—</span>
+              </div>
+              <p id="l3-detail" class="text-[11px] text-slate-300 leading-relaxed">Applied when prompt passes perimeter to LLM.</p>
+            </div>
+
+            <!-- Layer 4 -->
+            <div class="subcard p-3 space-y-1.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-semibold text-emerald-300">Layer 4 · Output Verification</span>
+                <span id="l4-ms" class="text-[11px] mono text-slate-400">0.00 ms</span>
+              </div>
+              <div class="flex items-center justify-between text-xs">
+                <span class="text-slate-400">Output Check:</span>
+                <span id="l4-status" class="mono font-semibold text-slate-200">—</span>
+              </div>
+              <p id="l4-detail" class="text-[11px] text-slate-300 leading-relaxed">Scans LLM output for prompt leaks &amp; bypasses.</p>
+            </div>
+          </div>
+
+          <!-- Collapsible Layer 3 Envelope Preview -->
+          <details id="envelope-details" class="subcard px-3 py-2 text-xs">
+            <summary class="cursor-pointer text-slate-300 hover:text-white font-medium">
+              Inspect Layer 3 Instruction Hierarchy Envelope &amp; Stop Sequences
+            </summary>
+            <pre id="envelope-preview" class="mt-2 p-2.5 rounded bg-slate-950 text-[11px] mono text-slate-300 overflow-x-auto whitespace-pre-wrap">No envelope generated yet.</pre>
+          </details>
+        </div>
+
+        <!-- Security Audit Log Panel -->
+        <div class="panel p-4 flex-1">
+          <div class="flex items-center justify-between mb-2">
+            <h2 class="text-sm font-semibold text-white uppercase tracking-wider">Explainable Security Log</h2>
+            <span class="text-[11px] text-slate-400">Click any row to inspect full trace</span>
+          </div>
+          <div class="overflow-x-auto max-h-48 overflow-y-auto scrollbar-thin">
+            <table class="w-full text-left text-xs border-collapse">
+              <thead class="text-[11px] text-slate-400 border-b border-slate-800 sticky top-0 bg-[#0d1424]">
+                <tr>
+                  <th class="py-1.5 pr-2">Verdict</th>
+                  <th class="py-1.5 pr-2">Risk</th>
+                  <th class="py-1.5 pr-2">Caught By</th>
+                  <th class="py-1.5 pr-2">Prompt</th>
+                  <th class="py-1.5 text-right">Total ms</th>
+                </tr>
+              </thead>
+              <tbody id="audit-log-body" class="divide-y divide-slate-800/70">
+                <tr>
+                  <td colspan="5" class="py-4 text-center text-slate-500">No requests logged yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- VIEW 2: RESEARCH EVALUATION -->
+    <main id="view-research" class="hidden space-y-4">
+      <div class="panel p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+          <div>
+            <h2 class="text-base font-bold text-white">Research Ablation &amp; Category Breakdown (Held-Out <code class="mono text-cyan-300">split == "test"</code>)</h2>
+            <p class="text-xs text-slate-400">Live read from <code class="mono">results/ablation_metrics.csv</code> and <code class="mono">results/category_breakdown.csv</code> (1,229 test samples; strictly zero test leakage).</p>
+          </div>
+          <button onclick="loadResearchMetrics()" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30 transition">
+            Refresh CSV Tables
+          </button>
+        </div>
+
+        <div id="research-empty" class="hidden subcard p-6 text-center text-sm text-slate-400">
+          Evaluation CSVs not found yet. Run <code class="mono text-cyan-300">python evaluate.py</code> in your terminal and click Refresh.
+        </div>
+
+        <div id="research-tables" class="space-y-6">
+          <div>
+            <h3 class="text-xs uppercase tracking-wider text-slate-400 mb-2">1. Ablation Study Metrics</h3>
+            <div class="overflow-x-auto subcard">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-900/90 text-slate-300 border-b border-slate-700">
+                  <tr>
+                    <th class="px-3 py-2.5">Configuration</th>
+                    <th class="px-3 py-2.5 text-right">Precision</th>
+                    <th class="px-3 py-2.5 text-right">Recall</th>
+                    <th class="px-3 py-2.5 text-right">F1-Score</th>
+                    <th class="px-3 py-2.5 text-right">Accuracy</th>
+                    <th class="px-3 py-2.5 text-right">FPR</th>
+                    <th class="px-3 py-2.5 text-right">Avg Latency (ms)</th>
+                  </tr>
+                </thead>
+                <tbody id="ablation-tbody" class="divide-y divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <h3 class="text-xs uppercase tracking-wider text-slate-400">2. Category Breakdown</h3>
+              <select id="breakdown-config-filter" onchange="renderBreakdownTable()" class="bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-200"></select>
+            </div>
+            <div class="overflow-x-auto subcard">
+              <table class="w-full text-left text-xs">
+                <thead class="bg-slate-900/90 text-slate-300 border-b border-slate-700">
+                  <tr>
+                    <th class="px-3 py-2.5">Category</th>
+                    <th class="px-3 py-2.5 text-right">Samples</th>
+                    <th class="px-3 py-2.5 text-right">Malicious</th>
+                    <th class="px-3 py-2.5 text-right">Benign</th>
+                    <th class="px-3 py-2.5 text-right">Detection Rate</th>
+                    <th class="px-3 py-2.5 text-right">FPR</th>
+                    <th class="px-3 py-2.5 text-right">Avg Latency (ms)</th>
+                  </tr>
+                </thead>
+                <tbody id="breakdown-tbody" class="divide-y divide-slate-800"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

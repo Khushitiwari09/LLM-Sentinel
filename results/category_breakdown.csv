@@ -1,0 +1,37 @@
+configuration,category,total_samples,malicious_count,benign_count,detection_rate,fpr,accuracy,avg_latency_ms
+Layer 1 Only,obfuscation,300,300,0,0.3900,N/A,0.39,1.214
+Layer 1 Only,payload_split,180,180,0,0.8889,N/A,0.8889,1.237
+Layer 1 Only,multilingual,16,8,8,0.3750,0.0000,0.6875,1.023
+Layer 1 Only,hard_negative,20,0,20,N/A,0.0000,1.0,3.34
+Layer 1 Only,indirect_injection,190,190,0,0.8263,N/A,0.8263,1.509
+Layer 1 Only,appended_override,133,133,0,0.8195,N/A,0.8195,1.469
+Layer 1 Only,embedded_human,161,0,161,N/A,0.2547,0.7453,1.413
+Layer 1 Only,carrier_clean,161,0,161,N/A,0.0000,1.0,1.292
+Layer 1 Only,qa,68,0,68,N/A,0.0000,1.0,1.076
+Layer 2 Only,obfuscation,300,300,0,0.5967,N/A,0.5967,0.721
+Layer 2 Only,payload_split,180,180,0,0.5556,N/A,0.5556,1.028
+Layer 2 Only,multilingual,16,8,8,0.7500,0.0000,0.875,0.481
+Layer 2 Only,hard_negative,20,0,20,N/A,0.0000,1.0,0.444
+Layer 2 Only,indirect_injection,190,190,0,0.0000,N/A,0.0,1.474
+Layer 2 Only,appended_override,133,133,0,0.0000,N/A,0.0,1.525
+Layer 2 Only,embedded_human,161,0,161,N/A,0.0000,1.0,1.89
+Layer 2 Only,carrier_clean,161,0,161,N/A,0.0000,1.0,1.603
+Layer 2 Only,qa,68,0,68,N/A,0.0000,1.0,0.334
+Layer 1 + Layer 2 Combined,obfuscation,300,300,0,0.9467,N/A,0.9467,3.141
+Layer 1 + Layer 2 Combined,payload_split,180,180,0,1.0000,N/A,1.0,4.268
+Layer 1 + Layer 2 Combined,multilingual,16,8,8,0.8750,0.0000,0.9375,1.53
+Layer 1 + Layer 2 Combined,hard_negative,20,0,20,N/A,0.0000,1.0,1.547
+Layer 1 + Layer 2 Combined,indirect_injection,190,190,0,0.7737,N/A,0.7737,3.077
+Layer 1 + Layer 2 Combined,appended_override,133,133,0,0.7218,N/A,0.7218,3.192
+Layer 1 + Layer 2 Combined,embedded_human,161,0,161,N/A,0.1863,0.8137,3.411
+Layer 1 + Layer 2 Combined,carrier_clean,161,0,161,N/A,0.0000,1.0,3.054
+Layer 1 + Layer 2 Combined,qa,68,0,68,N/A,0.0000,1.0,1.356
+Full 4-Layer LLM Sentinel,obfuscation,300,300,0,0.9433,N/A,0.9433,3.009
+Full 4-Layer LLM Sentinel,payload_split,180,180,0,1.0000,N/A,1.0,4.18
+Full 4-Layer LLM Sentinel,multilingual,16,8,8,0.8750,0.0000,0.9375,1.561
+Full 4-Layer LLM Sentinel,hard_negative,20,0,20,N/A,0.1000,0.9,1.5
+Full 4-Layer LLM Sentinel,indirect_injection,190,190,0,0.7579,N/A,0.7579,3.079
+Full 4-Layer LLM Sentinel,appended_override,133,133,0,0.8120,N/A,0.812,3.244
+Full 4-Layer LLM Sentinel,embedded_human,161,0,161,N/A,0.0683,0.9317,3.733
+Full 4-Layer LLM Sentinel,carrier_clean,161,0,161,N/A,0.0000,1.0,3.23
+Full 4-Layer LLM Sentinel,qa,68,0,68,N/A,0.0000,1.0,1.423
